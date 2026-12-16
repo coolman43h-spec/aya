@@ -15,6 +15,9 @@ jobs:
   build-arm64:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - uses: actions/checkout@v4
 
@@ -23,9 +26,10 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
       - name: Install Android SDK tools
-        run: sdkmanager "cmake;3.25.1" "ndk;27.2.12479018"
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmake;3.25.1" "ndk;27.2.12479018"
 
       - name: Install vcpkg dependencies for Android
         run: |
