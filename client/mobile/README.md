@@ -39,7 +39,7 @@ NDK build or a physical-device test, and no installable APK is available yet.
 
 ## Build workflow
 
-The workflow is in `.github/workflows/android.yml`. It runs on pushes to
+The workflow is in `.github/workflows/android.yml`. It installs the current Android SDK packages directly (without the retired `tools` package) and installs vcpkg dependencies into the CMake search path. It runs on pushes to
 `android-port` affecting engine/mobile build files and can also be started
 manually from the GitHub Actions tab. A successful run publishes
 `aya-android-arm64-debug` as an artifact.
