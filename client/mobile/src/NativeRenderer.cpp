@@ -5,6 +5,7 @@
 #include "DataModel/Workspace.hpp"
 #include "DataModel/Camera.hpp"
 #include "DataModel/UserInputService.hpp"
+#include "Utility/AyaService.hpp"
 #include "Xml/SerializerV2.hpp"
 
 #include <android/native_window.h>
@@ -181,6 +182,8 @@ Java_com_aya_mobile_AyaActivity_nativeOpenPlace(JNIEnv* env, jclass, jstring jav
 
         {
             Aya::DataModel::LegacyLock dataLock(dataModel, Aya::DataModelJob::Write);
+            if (Aya::AyaService* service = Aya::ServiceProvider::create<Aya::AyaService>(dataModel.get()))
+                service->shouldShowCorescripts = true;
             if (Aya::UserInputService* input = dataModel->find<Aya::UserInputService>())
                 input->setTouchEnabled(true);
             SerializerV2 serializer;
