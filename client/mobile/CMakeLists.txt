@@ -6,6 +6,7 @@ add_library(AyaMobile SHARED
 target_include_directories(AyaMobile PRIVATE
   ${ENGINE_DIR}/gfx/src
   ${ENGINE_DIR}/app/src
+  ${ENGINE_DIR}/3d/src
   ${ENGINE_DIR}/core/src
 )
 
