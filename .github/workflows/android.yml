@@ -8,6 +8,7 @@ on:
     paths:
       - 'CMakeLists.txt'
       - 'vcpkg.json'
+      - '.github/workflows/**'
       - 'client/mobile/**'
       - 'engine/**'
 
