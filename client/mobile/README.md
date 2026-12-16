@@ -35,6 +35,14 @@ support is partial; there is not yet a native Android Player entry point.
    master-server credentials in the app.
 6. Add arm64-v8a CI, build the APK, and test it on a physical Android device.
 
+## Local place-file loading
+
+The desktop Player now accepts `--placeFile /path/to/place.rbxl` (or
+`.rbxlx`) and loads the file through the engine's `SerializerV2`, which
+detects the binary and XML formats used by Roblox place files. This is engine
+loading support only: Android file-picker/intent delivery and the Android
+Player window/lifecycle are not connected yet.
+
 ## Build status
 
 No APK is produced yet. The current commits are Android build-system groundwork,
