@@ -45,6 +45,22 @@ void maybeExitGameRuntime()
     }
 }
 
+void destroyGameView()
+{
+    if (gameView && game && game->getDataModel())
+    {
+        boost::shared_ptr<Aya::DataModel> dataModel = game->getDataModel();
+        Aya::DataModel::LegacyLock dataLock(dataModel, Aya::DataModelJob::Write);
+        gameView->bindWorkspace(boost::shared_ptr<Aya::DataModel>());
+    }
+    gameView.reset();
+    if (viewPluginsInitialized)
+    {
+        Aya::ViewBase::ShutdownPluginModules();
+        viewPluginsInitialized = false;
+    }
+}
+
 void bindGameToView()
 {
     if (!gameView || !game)
@@ -64,7 +80,7 @@ extern "C" JNIEXPORT jboolean JNICALL
 Java_com_aya_mobile_AyaActivity_nativeCreateRenderer(JNIEnv* env, jclass, jobject surface)
 {
     std::lock_guard<std::mutex> lock(rendererMutex);
-    gameView.reset();
+    destroyGameView();
     if (nativeWindow)
     {
         ANativeWindow_release(nativeWindow);
@@ -239,12 +255,7 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_aya_mobile_AyaActivity_nativeDestroyRenderer(JNIEnv*, jclass)
 {
     std::lock_guard<std::mutex> lock(rendererMutex);
-    gameView.reset();
-    if (viewPluginsInitialized)
-    {
-        Aya::ViewBase::ShutdownPluginModules();
-        viewPluginsInitialized = false;
-    }
+    destroyGameView();
     if (nativeWindow)
     {
         ANativeWindow_release(nativeWindow);
