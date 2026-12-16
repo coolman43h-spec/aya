@@ -1,51 +1,39 @@
 # Aya Android port
 
-This directory is reserved for the Android application target. Android platform
-support is partial; there is not yet a native Android Player entry point.
+The Android application scaffold and first native graphics bridge now exist.
+This is still an early integration step, not a playable Player and not an APK.
 
-## Android support already present
+## Implemented
 
-- The root CMake project recognizes `CMAKE_SYSTEM_NAME=Android`.
-- `engine/app/src/Utility/Android/FileSystem.cpp` provides Android filesystem
-  handling.
-- `engine/gfx/src/API/GL/ContextGLAndroid.cpp` creates an EGL context from an
-  `ANativeWindow`.
-- Android EGL, GLESv2, native-window, and log libraries are now linked by the
-  Graphics target.
-- Root CMake now skips desktop Qt/WebEngine discovery and desktop-only final
-  executable links for Android. Discord Rich Presence and desktop voice-chat
-  capture are disabled on Android; Vulkan is not required by the Android
-  renderer configuration.
+- Android Gradle application scaffold targeting `arm64-v8a`.
+- Java Activity with Android SurfaceView lifecycle callbacks.
+- JNI bridge creates Aya's existing `Graphics::Device` using the Android
+  `ANativeWindow` and the existing EGL/OpenGL ES backend.
+- Surface resize, frame submission, and renderer teardown are forwarded to
+  the native graphics device.
+- Android CMake target `AyaMobile` links the native Player, network, graphics,
+  3D, and core engine targets without the Qt desktop shell.
+- CEF, desktop voice capture, and Discord integration are disabled for Android.
 
-## Work still required before an APK is possible
+## Still required for a playable app
 
-1. Add an Android Gradle application (manifest, Activity, SDK/NDK configuration)
-   and a native lifecycle bridge that owns the Android window.
-2. Add an Android Player entry point. The existing desktop Player cannot be
-   reused as-is: `client/player/src/main.cpp` constructs a Qt
-   `QApplication` and `OgreWindow`, then initializes `Aya::Application`
-   through a Qt-owned render window.
-3. Refactor the Player initialization and rendering lifecycle so it can accept
-   the Android native window and pause/resume safely.
-4. Finish the Android dependency set and FMOD ABI selection. The current root
-   build still requires multiple third-party packages and has not yet been
-   configured with an Android vcpkg triplet.
-5. Implement mobile sign-in, secure session persistence using Android Keystore,
-   touch controls, audio, and lifecycle recovery. Never embed Roblox cookies or
-   master-server credentials in the app.
-6. Add arm64-v8a CI, build the APK, and test it on a physical Android device.
+1. Replace the renderer-clear test frame with Aya's actual Player/DataModel
+   initialization, scene rendering, and shutdown lifecycle. The desktop
+   `Aya::Application` is Qt-bound and cannot be used directly.
+2. Connect Android `ACTION_VIEW` / document-picker URIs for `.rbxl` and
+   `.rbxlx`, copy selected content into app-private storage, and pass it to
+   `SerializerV2` after the DataModel is initialized.
+3. Finish Android third-party dependency and FMOD ABI configuration, then
+   configure and compile with the Android NDK.
+4. Add touch input, audio, secure account/session handling, and lifecycle
+   recovery.
+5. Build and test an arm64 APK on a physical device.
 
-## Local place-file loading
-
-The desktop Player now accepts `--placeFile /path/to/place.rbxl` (or
-`.rbxlx`) and loads the file through the engine's `SerializerV2`, which
-detects the binary and XML formats used by Roblox place files. This is engine
-loading support only: Android file-picker/intent delivery and the Android
-Player window/lifecycle are not connected yet.
+The existing desktop Player's `--placeFile` path uses `SerializerV2` to detect
+binary RBXL and XML RBXLX files. It is not yet wired into the Android Activity.
 
 ## Build status
 
-No APK is produced yet. The current commits are Android build-system groundwork,
-not a playable Android app. An APK will only be called complete after the
-native Player entry point is connected to Aya's engine and the Android build
-succeeds.
+No APK has been built or tested. The native bridge currently proves only the
+Android-window-to-Aya-graphics-device connection; it does not yet load or play
+a Roblox place.
