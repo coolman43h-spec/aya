@@ -145,8 +145,12 @@ Java_com_aya_mobile_AyaActivity_nativeOpenPlace(JNIEnv* env, jclass, jstring jav
         ensureGameRuntime();
         if (game)
         {
-            if (gameView)
+            if (gameView && game->getDataModel())
+            {
+                boost::shared_ptr<Aya::DataModel> oldDataModel = game->getDataModel();
+                Aya::DataModel::LegacyLock dataLock(oldDataModel, Aya::DataModelJob::Write);
                 gameView->bindWorkspace(boost::shared_ptr<Aya::DataModel>());
+            }
             game->shutdown();
             game.reset();
         }
