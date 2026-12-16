@@ -201,22 +201,27 @@ endif()
 find_package(ZLIB REQUIRED)
 find_package(zstd REQUIRED)
 
-# libjxl hack
-find_path(JXL_INCLUDE_DIR jxl/decode.h)
-find_library(JXL_LIBRARY NAMES jxl)
-find_library(JXL_CMS_LIBRARY NAMES jxl_cms)
-find_library(JXL_THREADS_LIBRARY NAMES jxl_threads)
-find_library(BROTLIDEC_LIBRARY NAMES brotlidec)
-find_library(BROTLIENC_LIBRARY NAMES brotlienc)
-find_library(BROTLICOMMON_LIBRARY NAMES brotlicommon)
-find_library(LCMS2_LIBRARY NAMES lcms2)
-find_library(HWY_LIBRARY NAMES hwy)
+# JPEG XL is not currently shipped in the Android dependency set.
+# Keep the full codec on desktop and provide explicit unsupported stubs on Android.
+if(NOT AYA_OS_ANDROID)
+  find_path(JXL_INCLUDE_DIR jxl/decode.h)
+  find_library(JXL_LIBRARY NAMES jxl)
+  find_library(JXL_CMS_LIBRARY NAMES jxl_cms)
+  find_library(JXL_THREADS_LIBRARY NAMES jxl_threads)
+  find_library(BROTLIDEC_LIBRARY NAMES brotlidec)
+  find_library(BROTLIENC_LIBRARY NAMES brotlienc)
+  find_library(BROTLICOMMON_LIBRARY NAMES brotlicommon)
+  find_library(LCMS2_LIBRARY NAMES lcms2)
+  find_library(HWY_LIBRARY NAMES hwy)
 
-if(NOT JXL_LIBRARY OR NOT JXL_CMS_LIBRARY OR NOT JXL_THREADS_LIBRARY)
-    message(FATAL_ERROR "JPEG XL libraries not found")
+  if(NOT JXL_LIBRARY OR NOT JXL_CMS_LIBRARY OR NOT JXL_THREADS_LIBRARY)
+      message(FATAL_ERROR "JPEG XL libraries not found")
+  endif()
+
+  set(AYA_ENABLE_JXL ON)
+  add_compile_definitions(AYA_ENABLE_JXL=1)
+  include_directories(${JXL_INCLUDE_DIR})
 endif()
-
-include_directories(${JXL_INCLUDE_DIR})
 
 # Boost
 add_compile_definitions(BOOST_THREAD_PROVIDES_FUTURE)
@@ -389,15 +394,20 @@ set(CLIENT_THIRD_PARTY_LIBRARIES
   $<$<NOT:$<BOOL:${AYA_OS_ANDROID}>>:Vulkan::Vulkan>
   ZLIB::ZLIB
   $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static>
-  ${JXL_LIBRARY}
-  ${JXL_CMS_LIBRARY}
-  ${JXL_THREADS_LIBRARY}
-  ${BROTLIDEC_LIBRARY}
-  ${BROTLIENC_LIBRARY}
-  ${BROTLICOMMON_LIBRARY}
-  ${LCMS2_LIBRARY}
-  ${HWY_LIBRARY}
 )
+
+if(AYA_ENABLE_JXL)
+  list(APPEND CLIENT_THIRD_PARTY_LIBRARIES
+    ${JXL_LIBRARY}
+    ${JXL_CMS_LIBRARY}
+    ${JXL_THREADS_LIBRARY}
+    ${BROTLIDEC_LIBRARY}
+    ${BROTLIENC_LIBRARY}
+    ${BROTLICOMMON_LIBRARY}
+    ${LCMS2_LIBRARY}
+    ${HWY_LIBRARY}
+  )
+endif()
 
 set(BOOTSTRAPPER_THIRD_PARTY_LIBRARIES
   Boost::program_options
