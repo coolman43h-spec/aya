@@ -36,6 +36,8 @@ option(ENABLE_DISCORD_INTEGRATION "Enable Discord Rich Presence integration" ON)
 if(AYA_OS_ANDROID)
   set(ENABLE_VOICE_CHAT OFF)
   set(ENABLE_DISCORD_INTEGRATION OFF)
+  # CEF ships desktop binaries and has no Android backend.
+  set(ENABLE_CHROMIUM_FRAMES OFF CACHE BOOL "Enable ChromiumFrames with CEF integration" FORCE)
 endif()
 
 if(AYA_TEST_BUILD AND NOT CI)
@@ -437,6 +439,15 @@ endif()
 
 if(NOT AYA_TEST_BUILD AND NOT AYA_OS_ANDROID)
   add_dependencies(Player CompileShaders CompileCoreScripts)
+endif()
+
+if(AYA_OS_ANDROID)
+  # JNI client links the native Aya Player and renderer without the Qt shell.
+  target_link_libraries(AyaMobile PRIVATE
+    AppPlayer NetworkPlayer Graphics 3D Core
+    ${CLIENT_THIRD_PARTY_LIBRARIES}
+    log android EGL GLESv2
+  )
 endif()
 
 if(NOT AYA_OS_ANDROID)
