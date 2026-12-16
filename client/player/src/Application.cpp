@@ -27,6 +27,7 @@
 #include "Script/ScriptContext.hpp"
 
 #include <filesystem>
+#include <fstream>
 #include <QMessageBox>
 #include <QSettings>
 
