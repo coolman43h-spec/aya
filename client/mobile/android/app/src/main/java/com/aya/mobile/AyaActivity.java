@@ -35,6 +35,7 @@ public final class AyaActivity extends Activity implements SurfaceHolder.Callbac
     private static native void nativeResizeRenderer(int width, int height);
     private static native void nativeRenderFrame();
     private static native void nativeDestroyRenderer();
+    private static native void nativeShutdownGame();
     private static native String nativeOpenPlace(String absolutePath);
     private static native void nativeTouch(float deltaX, float deltaY, float zoomFactor);
 
@@ -159,6 +160,11 @@ public final class AyaActivity extends Activity implements SurfaceHolder.Callbac
         surfaceReady = false;
         Choreographer.getInstance().removeFrameCallback(this);
         nativeDestroyRenderer();
+    }
+    @Override protected void onDestroy() {
+        Choreographer.getInstance().removeFrameCallback(this);
+        nativeShutdownGame();
+        super.onDestroy();
     }
     @Override public void doFrame(long frameTimeNanos) {
         if (!resumed || !surfaceReady) return;
