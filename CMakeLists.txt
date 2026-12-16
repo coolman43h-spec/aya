@@ -188,7 +188,9 @@ find_package(OpenSSL REQUIRED)
 find_package(pugixml CONFIG REQUIRED)
 find_package(PNG REQUIRED)
 find_package(SDL3 CONFIG REQUIRED)
-find_package(Vulkan REQUIRED)
+if(NOT AYA_OS_ANDROID)
+  find_package(Vulkan REQUIRED)
+endif()
 find_package(ZLIB REQUIRED)
 find_package(zstd REQUIRED)
 
@@ -227,7 +229,7 @@ find_package(Boost CONFIG REQUIRED COMPONENTS
 )
 
 # Discord Rich Presence
-if(ENABLE_DISCORD_INTEGRATION)
+if(ENABLE_DISCORD_INTEGRATION AND NOT AYA_OS_ANDROID)
   find_path(DISCORD_RPC_INCLUDE_DIRS "discord_rpc.h")
   find_library(DISCORD_RPC_LIBRARY discord-rpc REQUIRED)
   add_compile_definitions(ENABLE_DISCORD_INTEGRATION)
@@ -235,7 +237,7 @@ if(ENABLE_DISCORD_INTEGRATION)
 endif()
 
 # Voice Chat
-if(ENABLE_VOICE_CHAT)
+if(ENABLE_VOICE_CHAT AND NOT AYA_OS_ANDROID)
   find_package(portaudio CONFIG REQUIRED)
   find_path(OPUS_INCLUDE_DIR opus.h PATH_SUFFIXES opus)
   find_library(OPUS_LIBRARY opus)
@@ -298,7 +300,9 @@ endif()
 # Qt
 # Arch: pacman -S qt6-base qt6-webengine
 # Ubuntu: apt install qt6-base-dev qt6-webengine-dev qt6-webengine-dev-tools libqt6webenginecore6-bin
-find_package(Qt6 COMPONENTS Core Widgets Concurrent WebEngineWidgets Gui GuiPrivate Designer Xml REQUIRED)
+if(NOT AYA_OS_ANDROID)
+  find_package(Qt6 COMPONENTS Core Widgets Concurrent WebEngineWidgets Gui GuiPrivate Designer Xml REQUIRED)
+endif()
 
 # QtitanRibbon
 if(NOT AYA_OS_ANDROID)
@@ -367,7 +371,7 @@ set(CLIENT_THIRD_PARTY_LIBRARIES
   PNG::PNG
   pugixml::pugixml
   SDL3::SDL3
-  Vulkan::Vulkan
+  $<$<NOT:$<BOOL:${AYA_OS_ANDROID}>>:Vulkan::Vulkan>
   ZLIB::ZLIB
   $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static>
   ${JXL_LIBRARY}
@@ -388,7 +392,7 @@ set(BOOTSTRAPPER_THIRD_PARTY_LIBRARIES
   $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static>
 )
 
-if(ENABLE_VOICE_CHAT)
+if(ENABLE_VOICE_CHAT AND NOT AYA_OS_ANDROID)
   set(CLIENT_THIRD_PARTY_LIBRARIES ${CLIENT_THIRD_PARTY_LIBRARIES} ${OPUS_LIBRARY})
   set(CLIENT_THIRD_PARTY_LIBRARIES ${CLIENT_THIRD_PARTY_LIBRARIES} portaudio_static)
   set(CLIENT_THIRD_PARTY_LIBRARIES ${CLIENT_THIRD_PARTY_LIBRARIES} portaudio)
@@ -420,15 +424,16 @@ if(MSVC OR AYA_OS_WINDOWS)
   )
 endif()
 
-if(ENABLE_CHROMIUM_FRAMES AND NOT AYA_OS_MACOS)
+if(ENABLE_CHROMIUM_FRAMES AND NOT AYA_OS_MACOS AND NOT AYA_OS_ANDROID)
   add_dependencies(Player CefSubprocess)
   add_dependencies(Studio CefSubprocess)
 endif()
 
-if(NOT AYA_TEST_BUILD)
+if(NOT AYA_TEST_BUILD AND NOT AYA_OS_ANDROID)
   add_dependencies(Player CompileShaders CompileCoreScripts)
 endif()
 
+if(NOT AYA_OS_ANDROID)
 set(QT_LIBRARIES
   Qt6::Core 
   Qt6::Widgets
@@ -444,6 +449,8 @@ target_link_libraries(Studio ${CLIENT_THIRD_PARTY_LIBRARIES} ${MSVC_LIBRARIES} $
 target_link_libraries(Server ${CLIENT_THIRD_PARTY_LIBRARIES} ${MSVC_LIBRARIES} ${QT_LIBRARIES})
 target_link_libraries(CoreScriptCompiler ${CLIENT_THIRD_PARTY_LIBRARIES} ${MSVC_LIBRARIES})
 target_link_libraries(Bootstrapper ${BOOTSTRAPPER_THIRD_PARTY_LIBRARIES} ${MSVC_LIBRARIES} ${QT_LIBRARIES})
+
+endif()
 
 message(NOTICE "")
 message(NOTICE "-- To compile CoreScripts for Player, run target 'CompileCoreScripts'")
