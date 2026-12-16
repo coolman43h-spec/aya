@@ -32,14 +32,6 @@ set(CEF_VERSION "140.1.14+geb1c06e+chromium-140.0.7339.185" CACHE STRING "CEF ve
 option(ENABLE_VOICE_CHAT "Enable voice chat" ON)
 option(ENABLE_DISCORD_INTEGRATION "Enable Discord Rich Presence integration" ON)
 
-# Desktop audio capture and Discord presence have no Android implementation yet.
-if(AYA_OS_ANDROID)
-  set(ENABLE_VOICE_CHAT OFF)
-  set(ENABLE_DISCORD_INTEGRATION OFF)
-  # CEF ships desktop binaries and has no Android backend.
-  set(ENABLE_CHROMIUM_FRAMES OFF CACHE BOOL "Enable ChromiumFrames with CEF integration" FORCE)
-endif()
-
 if(AYA_TEST_BUILD AND NOT CI)
   add_compile_definitions(AYA_TEST_BUILD=1)
 endif()
@@ -83,6 +75,13 @@ elseif("${CMAKE_SYSTEM_NAME}" STREQUAL "Android")
   set(AYA_PLATFORM_NAME "Android ${AYA_PLATFORM_NAME}")
 else()
   message(FATAL_ERROR "Aya: Unsupported system ${CMAKE_SYSTEM_NAME}")
+endif()
+
+# Android has no desktop audio capture, Discord RPC, or CEF backend.
+if(AYA_OS_ANDROID)
+  set(ENABLE_VOICE_CHAT OFF)
+  set(ENABLE_DISCORD_INTEGRATION OFF)
+  set(ENABLE_CHROMIUM_FRAMES OFF CACHE BOOL "Enable ChromiumFrames with CEF integration" FORCE)
 endif()
 
 add_compile_definitions(
@@ -303,6 +302,14 @@ elseif(AYA_OS_LINUX)
 
   add_library(fmod SHARED IMPORTED)
   set_property(TARGET fmod PROPERTY IMPORTED_LOCATION ${THIRD_PARTY_DIR}/fmod/lib/linux/${FMOD_ARCHITECTURE}/libfmod.so)
+elseif(AYA_OS_ANDROID)
+  # The Android FMOD SDK is shipped in the repository's Android library folder.
+  set(FMOD_ANDROID_LIBRARY "${THIRD_PARTY_DIR}/fmod/lib/android/libfmod.so")
+  if(NOT EXISTS "${FMOD_ANDROID_LIBRARY}")
+    message(FATAL_ERROR "Android FMOD library not found: ${FMOD_ANDROID_LIBRARY}")
+  endif()
+  add_library(fmod SHARED IMPORTED GLOBAL)
+  set_target_properties(fmod PROPERTIES IMPORTED_LOCATION "${FMOD_ANDROID_LIBRARY}")
 endif()
 
 # Qt
