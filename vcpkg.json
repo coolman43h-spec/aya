@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
   "name": "aya",
   "version": "1.0.0",
-  "builtin-baseline": "4ed84798137bcf664989fa432d41d278d7ad3b25",
+  "builtin-baseline": "a9a732e16ad7382fa61e6feab7b63b12c4ede430",
   "dependencies": [
     "assimp",
     "bgfx",
