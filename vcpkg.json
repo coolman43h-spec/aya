@@ -39,7 +39,10 @@
     "libarchive",
     "libjpeg-turbo",
     "libpng",
-    "libjxl",
+    {
+      "name": "libjxl",
+      "platform": "!android"
+    },
     "lz4",
     "openssl",
     {
