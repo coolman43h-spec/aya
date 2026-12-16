@@ -11,6 +11,7 @@
 #include <android/native_window_jni.h>
 #include <jni.h>
 
+#include <algorithm>
 #include <fstream>
 #include <memory>
 #include <mutex>
@@ -26,6 +27,7 @@ ANativeWindow* nativeWindow = nullptr;
 Aya::OSContext osContext;
 bool gameRuntimeInitialized = false;
 bool viewPluginsInitialized = false;
+jlong lastFrameTimeNanos = 0;
 
 void ensureGameRuntime()
 {
@@ -236,13 +238,21 @@ Java_com_aya_mobile_AyaActivity_nativeShutdownGame(JNIEnv*, jclass)
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_aya_mobile_AyaActivity_nativeRenderFrame(JNIEnv*, jclass)
+Java_com_aya_mobile_AyaActivity_nativeRenderFrame(JNIEnv*, jclass, jlong frameTimeNanos)
 {
     std::lock_guard<std::mutex> lock(rendererMutex);
     if (!gameView || !game || !game->getDataModel())
         return;
     try
     {
+        boost::shared_ptr<Aya::DataModel> dataModel = game->getDataModel();
+        double deltaSeconds = 1.0 / 60.0;
+        if (lastFrameTimeNanos > 0 && frameTimeNanos > lastFrameTimeNanos)
+            deltaSeconds = std::min(0.1, (frameTimeNanos - lastFrameTimeNanos) / 1000000000.0);
+        lastFrameTimeNanos = frameTimeNanos;
+
+        Aya::DataModel::scoped_write_request writeRequest(dataModel.get());
+        dataModel->renderStep(static_cast<float>(deltaSeconds));
         gameView->render(nullptr, 0.0);
     }
     catch (...)
@@ -262,5 +272,6 @@ Java_com_aya_mobile_AyaActivity_nativeDestroyRenderer(JNIEnv*, jclass)
         nativeWindow = nullptr;
     }
     osContext = Aya::OSContext();
+    lastFrameTimeNanos = 0;
     maybeExitGameRuntime();
 }
