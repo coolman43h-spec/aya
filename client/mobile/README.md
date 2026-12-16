@@ -1,42 +1,43 @@
 # Aya Android port
 
-This directory is the Android application target. The Android platform currently
-has partial engine support, but the repository does not yet contain an Android
-application entry point or a complete Android build.
+This directory is reserved for the Android application target. Android platform
+support is partial; there is not yet a native Android Player entry point.
 
-## Current state
+## Android support already present
 
 - The root CMake project recognizes `CMAKE_SYSTEM_NAME=Android`.
-- Android filesystem and EGL/OpenGL context source files already exist in the
-  engine.
-- The mobile CMake target is currently empty.
-- The desktop Player is a Qt Widgets application and depends on desktop-only
-  components (including Qt WebEngine). It cannot be packaged as an Android APK
-  by simply renaming the desktop executable.
+- `engine/app/src/Utility/Android/FileSystem.cpp` provides Android filesystem
+  handling.
+- `engine/gfx/src/API/GL/ContextGLAndroid.cpp` creates an EGL context from an
+  `ANativeWindow`.
+- Android EGL, GLESv2, native-window, and log libraries are now linked by the
+  Graphics target.
+- Root CMake now skips desktop Qt/WebEngine discovery and desktop-only final
+  executable links for Android. Discord Rich Presence and desktop voice-chat
+  capture are disabled on Android; Vulkan is not required by the Android
+  renderer configuration.
 
-## Porting sequence
+## Work still required before an APK is possible
 
-1. Add an Android application shell with an Activity, manifest, lifecycle
-   handling, and a native window supplied to the renderer.
-2. Create a mobile Player entry point that initializes the existing Player
-   engine without the desktop Qt window and launcher.
-3. Split platform-neutral engine dependencies from desktop-only dependencies
-   in the root CMake configuration. Android must not discover or link Qt
-   WebEngine, Vulkan, Discord RPC, or desktop audio backends unless an Android
-   implementation is explicitly selected.
-4. Wire Android NDK system libraries, EGL/GLES, SDL input, and the Android
-   FMOD package where supported.
-5. Implement Android-safe persistence and Roblox sign-in. Session cookies
-   must use Android Keystore-backed storage; never place credentials in source
-   files or build configuration.
-6. Add Android CI that builds arm64-v8a and produces a signed-by-user/debug APK.
-7. Test install, sign-in, rendering, touch/gamepad input, audio, suspend/resume,
-   and network gameplay on a physical device.
+1. Add an Android Gradle application (manifest, Activity, SDK/NDK configuration)
+   and a native lifecycle bridge that owns the Android window.
+2. Add an Android Player entry point. The existing desktop Player cannot be
+   reused as-is: `client/player/src/main.cpp` constructs a Qt
+   `QApplication` and `OgreWindow`, then initializes `Aya::Application`
+   through a Qt-owned render window.
+3. Refactor the Player initialization and rendering lifecycle so it can accept
+   the Android native window and pause/resume safely.
+4. Finish the Android dependency set and FMOD ABI selection. The current root
+   build still requires multiple third-party packages and has not yet been
+   configured with an Android vcpkg triplet.
+5. Implement mobile sign-in, secure session persistence using Android Keystore,
+   touch controls, audio, and lifecycle recovery. Never embed Roblox cookies or
+   master-server credentials in the app.
+6. Add arm64-v8a CI, build the APK, and test it on a physical Android device.
 
 ## Build status
 
-No APK is produced by this scaffold. A build is only considered complete once
-the Android Gradle/CMake pipeline succeeds and the resulting APK is tested on
-a device. The first engineering milestone is the Android application shell and
-native lifecycle integration; the existing desktop Player is not yet wired to
-it.
+No APK is produced yet. The current commits are Android build-system groundwork,
+not a playable Android app. An APK will only be called complete after the
+native Player entry point is connected to Aya's engine and the Android build
+succeeds.
