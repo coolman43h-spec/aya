@@ -29,7 +29,10 @@
     "boost-uuid",
     "cgal",
     "curl",
-    "discord-rpc",
+    {
+      "name": "discord-rpc",
+      "platform": "!android"
+    },
     "freetype",
     "imgui",
     "implot",
@@ -39,12 +42,21 @@
     "libjxl",
     "lz4",
     "openssl",
-    "opus",
-    "portaudio",
+    {
+      "name": "opus",
+      "platform": "!android"
+    },
+    {
+      "name": "portaudio",
+      "platform": "!android"
+    },
     "pugixml",
     "rapidjson",
     "sdl3",
-    "vulkan",
+    {
+      "name": "vulkan",
+      "platform": "!android"
+    },
     "zlib",
     "zstd"
   ]
