@@ -32,6 +32,12 @@ set(CEF_VERSION "140.1.14+geb1c06e+chromium-140.0.7339.185" CACHE STRING "CEF ve
 option(ENABLE_VOICE_CHAT "Enable voice chat" ON)
 option(ENABLE_DISCORD_INTEGRATION "Enable Discord Rich Presence integration" ON)
 
+# Desktop audio capture and Discord presence have no Android implementation yet.
+if(AYA_OS_ANDROID)
+  set(ENABLE_VOICE_CHAT OFF)
+  set(ENABLE_DISCORD_INTEGRATION OFF)
+endif()
+
 if(AYA_TEST_BUILD AND NOT CI)
   add_compile_definitions(AYA_TEST_BUILD=1)
 endif()
