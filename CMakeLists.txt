@@ -417,6 +417,15 @@ else()
   set(CLIENT_THIRD_PARTY_LIBRARIES ${CLIENT_THIRD_PARTY_LIBRARIES} pugixml::shared)
 endif()
 
+if(AYA_OS_ANDROID)
+  # Link the Android JNI host against Aya's existing native engine targets.
+  target_link_libraries(AyaMobile PRIVATE
+    AppPlayer NetworkPlayer Graphics 3D Core
+    ${CLIENT_THIRD_PARTY_LIBRARIES}
+    log android EGL GLESv2
+  )
+endif()
+
 if(MSVC OR AYA_OS_WINDOWS)
   set(MSVC_LIBRARIES
     pdh
@@ -439,15 +448,6 @@ endif()
 
 if(NOT AYA_TEST_BUILD AND NOT AYA_OS_ANDROID)
   add_dependencies(Player CompileShaders CompileCoreScripts)
-endif()
-
-if(AYA_OS_ANDROID)
-  # JNI client links the native Aya Player and renderer without the Qt shell.
-  target_link_libraries(AyaMobile PRIVATE
-    AppPlayer NetworkPlayer Graphics 3D Core
-    ${CLIENT_THIRD_PARTY_LIBRARIES}
-    log android EGL GLESv2
-  )
 endif()
 
 if(NOT AYA_OS_ANDROID)
