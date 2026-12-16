@@ -201,9 +201,7 @@ endif()
 find_package(ZLIB REQUIRED)
 find_package(zstd REQUIRED)
 
-# JPEG XL is not currently shipped in the Android dependency set.
-# Keep the full codec on desktop and provide explicit unsupported stubs on Android.
-if(NOT AYA_OS_ANDROID)
+# JPEG XL is used by the image pipeline on all platforms, including Android.
   find_path(JXL_INCLUDE_DIR jxl/decode.h)
   find_library(JXL_LIBRARY NAMES jxl)
   find_library(JXL_CMS_LIBRARY NAMES jxl_cms)
@@ -218,10 +216,9 @@ if(NOT AYA_OS_ANDROID)
       message(FATAL_ERROR "JPEG XL libraries not found")
   endif()
 
-  set(AYA_ENABLE_JXL ON)
-  add_compile_definitions(AYA_ENABLE_JXL=1)
-  include_directories(${JXL_INCLUDE_DIR})
-endif()
+set(AYA_ENABLE_JXL ON)
+add_compile_definitions(AYA_ENABLE_JXL=1)
+include_directories(${JXL_INCLUDE_DIR})
 
 # Boost
 add_compile_definitions(BOOST_THREAD_PROVIDES_FUTURE)
