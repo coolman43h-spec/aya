@@ -1,6 +1,7 @@
-#include "Core/Device.hpp"
+#include "Base/ViewBase.hpp"
 #include "DataModel/DataModel.hpp"
 #include "DataModel/Game.hpp"
+#include "DataModel/RenderSettingsItem.hpp"
 #include "DataModel/Workspace.hpp"
 #include "DataModel/Camera.hpp"
 #include "DataModel/UserInputService.hpp"
@@ -19,9 +20,12 @@
 namespace
 {
 std::mutex rendererMutex;
-std::unique_ptr<Aya::Graphics::Device> renderer;
+std::unique_ptr<Aya::ViewBase> gameView;
 std::unique_ptr<Aya::SecurePlayerGame> game;
+ANativeWindow* nativeWindow = nullptr;
+Aya::OSContext osContext;
 bool gameRuntimeInitialized = false;
+bool viewPluginsInitialized = false;
 
 void ensureGameRuntime()
 {
@@ -31,32 +35,79 @@ void ensureGameRuntime()
         gameRuntimeInitialized = true;
     }
 }
+
+void maybeExitGameRuntime()
+{
+    if (gameRuntimeInitialized && !game && !gameView)
+    {
+        Aya::Game::globalExit();
+        gameRuntimeInitialized = false;
+    }
+}
+
+void bindGameToView()
+{
+    if (!gameView || !game)
+        return;
+
+    boost::shared_ptr<Aya::DataModel> dataModel = game->getDataModel();
+    if (!dataModel)
+        throw std::runtime_error("Aya could not create its game data model");
+
+    Aya::DataModel::LegacyLock dataLock(dataModel, Aya::DataModelJob::Write);
+    gameView->bindWorkspace(dataModel);
+    gameView->buildGui();
+}
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_aya_mobile_AyaActivity_nativeCreateRenderer(JNIEnv* env, jclass, jobject surface)
 {
     std::lock_guard<std::mutex> lock(rendererMutex);
-    renderer.reset();
+    gameView.reset();
+    if (nativeWindow)
+    {
+        ANativeWindow_release(nativeWindow);
+        nativeWindow = nullptr;
+    }
     if (!surface)
         return JNI_FALSE;
 
-    ANativeWindow* window = ANativeWindow_fromSurface(env, surface);
-    if (!window)
+    nativeWindow = ANativeWindow_fromSurface(env, surface);
+    if (!nativeWindow)
         return JNI_FALSE;
 
     try
     {
-        renderer.reset(Aya::Graphics::Device::create(
-            Aya::Graphics::Device::API_OpenGL, window, nullptr,
-            ANativeWindow_getWidth(window), ANativeWindow_getHeight(window)));
-        ANativeWindow_release(window);
-        return renderer && renderer->validate() ? JNI_TRUE : JNI_FALSE;
+        ensureGameRuntime();
+        osContext.hWnd = nativeWindow;
+        osContext.display = nullptr;
+        osContext.width = ANativeWindow_getWidth(nativeWindow);
+        osContext.height = ANativeWindow_getHeight(nativeWindow);
+
+        Aya::ViewBase::InitPluginModules();
+        viewPluginsInitialized = true;
+        gameView.reset(Aya::ViewBase::CreateView(Aya::CRenderSettings::OpenGL, &osContext,
+            &CRenderSettingsItem::singleton()));
+        if (!gameView)
+            throw std::runtime_error("Aya could not create its OpenGL scene view");
+
+        gameView->initResources();
+        if (game)
+            bindGameToView();
+        return JNI_TRUE;
     }
     catch (...)
     {
-        ANativeWindow_release(window);
-        renderer.reset();
+        gameView.reset();
+        if (viewPluginsInitialized)
+        {
+            Aya::ViewBase::ShutdownPluginModules();
+            viewPluginsInitialized = false;
+        }
+        ANativeWindow_release(nativeWindow);
+        nativeWindow = nullptr;
+        maybeExitGameRuntime();
         return JNI_FALSE;
     }
 }
@@ -65,8 +116,13 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_aya_mobile_AyaActivity_nativeResizeRenderer(JNIEnv*, jclass, jint width, jint height)
 {
     std::lock_guard<std::mutex> lock(rendererMutex);
-    if (renderer && width > 0 && height > 0)
-        renderer->resize(width, height);
+    if (gameView && width > 0 && height > 0)
+    {
+        osContext.width = width;
+        osContext.height = height;
+        gameView->getVisualEngine()->resize(width, height);
+        gameView->onResize(width, height);
+    }
 }
 
 extern "C" JNIEXPORT jstring JNICALL
@@ -87,19 +143,26 @@ Java_com_aya_mobile_AyaActivity_nativeOpenPlace(JNIEnv* env, jclass, jstring jav
             throw std::runtime_error("Could not read the selected place file");
 
         ensureGameRuntime();
-        if (!game)
-            game.reset(new Aya::SecurePlayerGame(nullptr, "https://www.roblox.com", false, false,
-                Aya::GameBasicSettings::VERSION_2016));
+        if (game)
+        {
+            game->shutdown();
+            game.reset();
+        }
+        game.reset(new Aya::SecurePlayerGame(nullptr, "https://www.roblox.com", false, false,
+            Aya::GameBasicSettings::VERSION_2016));
 
         boost::shared_ptr<Aya::DataModel> dataModel = game->getDataModel();
         if (!dataModel)
             throw std::runtime_error("Aya could not create its game data model");
 
-        Aya::DataModel::LegacyLock dataLock(dataModel, Aya::DataModelJob::Write);
-        if (Aya::UserInputService* input = dataModel->find<Aya::UserInputService>())
-            input->setTouchEnabled(true);
-        SerializerV2 serializer;
-        serializer.load(stream, dataModel.get());
+        {
+            Aya::DataModel::LegacyLock dataLock(dataModel, Aya::DataModelJob::Write);
+            if (Aya::UserInputService* input = dataModel->find<Aya::UserInputService>())
+                input->setTouchEnabled(true);
+            SerializerV2 serializer;
+            serializer.load(stream, dataModel.get());
+        }
+        bindGameToView();
         return env->NewStringUTF("");
     }
     catch (const std::exception& error)
@@ -138,35 +201,45 @@ Java_com_aya_mobile_AyaActivity_nativeShutdownGame(JNIEnv*, jclass)
     std::lock_guard<std::mutex> lock(rendererMutex);
     if (game)
     {
+        if (gameView)
+            gameView->bindWorkspace(boost::shared_ptr<Aya::DataModel>());
         game->shutdown();
         game.reset();
     }
-    if (gameRuntimeInitialized)
-    {
-        Aya::Game::globalExit();
-        gameRuntimeInitialized = false;
-    }
+    maybeExitGameRuntime();
 }
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_aya_mobile_AyaActivity_nativeRenderFrame(JNIEnv*, jclass)
 {
     std::lock_guard<std::mutex> lock(rendererMutex);
-    if (!renderer)
+    if (!gameView)
         return;
-    Aya::Graphics::DeviceContext* context = renderer->beginFrame();
-    if (context)
+    try
     {
-        const float clearColor[4] = {0.10f, 0.12f, 0.16f, 1.0f};
-        context->clearFramebuffer(Aya::Graphics::DeviceContext::Buffer_Color |
-            Aya::Graphics::DeviceContext::Buffer_Depth, clearColor, 1.0f, 0);
+        gameView->render(nullptr, 0.0);
     }
-    renderer->endFrame();
+    catch (...)
+    {
+        // Keep a transient frame failure from unwinding through the JNI boundary.
+    }
 }
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_aya_mobile_AyaActivity_nativeDestroyRenderer(JNIEnv*, jclass)
 {
     std::lock_guard<std::mutex> lock(rendererMutex);
-    renderer.reset();
+    gameView.reset();
+    if (viewPluginsInitialized)
+    {
+        Aya::ViewBase::ShutdownPluginModules();
+        viewPluginsInitialized = false;
+    }
+    if (nativeWindow)
+    {
+        ANativeWindow_release(nativeWindow);
+        nativeWindow = nullptr;
+    }
+    osContext = Aya::OSContext();
+    maybeExitGameRuntime();
 }
