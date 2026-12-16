@@ -3,6 +3,7 @@
 #include "DataModel/Game.hpp"
 #include "DataModel/Workspace.hpp"
 #include "DataModel/Camera.hpp"
+#include "DataModel/UserInputService.hpp"
 #include "Xml/SerializerV2.hpp"
 
 #include <android/native_window.h>
@@ -95,6 +96,8 @@ Java_com_aya_mobile_AyaActivity_nativeOpenPlace(JNIEnv* env, jclass, jstring jav
             throw std::runtime_error("Aya could not create its game data model");
 
         Aya::DataModel::LegacyLock dataLock(dataModel, Aya::DataModelJob::Write);
+        if (Aya::UserInputService* input = dataModel->find<Aya::UserInputService>())
+            input->setTouchEnabled(true);
         SerializerV2 serializer;
         serializer.load(stream, dataModel.get());
         return env->NewStringUTF("");
@@ -127,6 +130,22 @@ Java_com_aya_mobile_AyaActivity_nativeTouch(JNIEnv*, jclass, jfloat deltaX, jflo
         camera->onMousePan(Aya::Vector2(deltaX, deltaY));
     if (zoomFactor > 0.0f && zoomFactor != 1.0f)
         camera->zoom((zoomFactor - 1.0f) * -12.0f);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_aya_mobile_AyaActivity_nativeShutdownGame(JNIEnv*, jclass)
+{
+    std::lock_guard<std::mutex> lock(rendererMutex);
+    if (game)
+    {
+        game->shutdown();
+        game.reset();
+    }
+    if (gameRuntimeInitialized)
+    {
+        Aya::Game::globalExit();
+        gameRuntimeInitialized = false;
+    }
 }
 
 extern "C" JNIEXPORT void JNICALL
