@@ -12,6 +12,10 @@ on:
       - 'client/web/**'
       - '.github/workflows/webassembly.yml'
 
+concurrency:
+  group: aya-webassembly-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-wasm:
     runs-on: ubuntu-24.04
