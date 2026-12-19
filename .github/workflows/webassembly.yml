@@ -61,9 +61,9 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: aya-webassembly-engine
+          name: aya-webassembly-engine-libraries
           path: |
-            build-wasm/bin/**
+            build-wasm/**/*.a
             build-wasm/compile_commands.json
           if-no-files-found: error
           retention-days: 14
