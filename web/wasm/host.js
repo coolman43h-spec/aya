@@ -1,12 +1,18 @@
 (() => {
   const canvas = document.querySelector("#aya-canvas");
-  const overlay = document.querySelector("#overlay");
-  const status = document.querySelector("#status");
-  const fileInput = document.querySelector("#place");
+  const overlay = document.querySelector("#game-overlay");
+  const state = document.querySelector("#runtime-state");
+  const note = document.querySelector("#runtime-note");
+  if (!canvas || !state) return;
+
   let runtime = null;
   let resizeObserver = null;
+  const setState = message => { state.textContent = message; };
+  const setUnavailable = message => {
+    setState("Runtime unavailable");
+    if (note) note.textContent = message;
+  };
 
-  function setStatus(message) { status.textContent = message; }
   function resize() {
     const rect = canvas.getBoundingClientRect();
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -15,76 +21,97 @@
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
       canvas.height = height;
-      runtime?.ccall?.("aya_resize", null, ["number", "number", "number"], [width, height, ratio]);
+      if (runtime?.ccall) runtime.ccall("aya_resize", null,
+        ["number", "number", "number"], [width, height, ratio]);
     }
   }
 
   function forwardPointer(event) {
     if (!runtime?.ccall) return;
     const rect = canvas.getBoundingClientRect();
-    const type = event.type === "pointerdown" ? 0 : event.type === "pointerup" ? 1 : 2;
-    runtime.ccall("aya_pointer", null, ["number", "number", "number", "number"],
-      [type, event.clientX - rect.left, event.clientY - rect.top, event.buttons]);
+    const types = { pointerdown: 0, pointerup: 1, pointermove: 2, pointercancel: 3 };
+    runtime.ccall("aya_pointer", null,
+      ["number", "number", "number", "number"],
+      [types[event.type], event.clientX - rect.left, event.clientY - rect.top, event.buttons]);
+  }
+
+  function forwardKey(event, type) {
+    if (!runtime?.ccall) return;
+    runtime.ccall("aya_key", null, ["number", "number"], [type, event.keyCode || 0]);
   }
 
   async function loadPlace(file) {
-    if (!runtime?.ccall) {
-      setStatus("Runtime unavailable: build aya.js and aya.wasm before loading a place.");
+    if (!runtime?.ccall || !runtime._malloc || !runtime._free) {
+      setUnavailable("Place loading is unavailable until the actual Aya WebAssembly engine is built.");
       return;
     }
     const bytes = new Uint8Array(await file.arrayBuffer());
     const ptr = runtime._malloc(bytes.length);
+    if (!ptr) throw new Error("Aya runtime could not allocate memory for this place.");
     try {
       runtime.HEAPU8.set(bytes, ptr);
-      runtime.ccall("aya_load_place", "number", ["number", "number", "string"], [ptr, bytes.length, file.name]);
-      setStatus("Place data passed to Aya runtime.");
+      const result = runtime.ccall("aya_load_place", "number",
+        ["number", "number", "string"], [ptr, bytes.length, file.name]);
+      if (result === 0) setState("Place file passed to the engine.");
+      else setState("Engine rejected the place file.");
     } finally {
       runtime._free(ptr);
     }
   }
 
-  canvas.addEventListener("pointerdown", event => { canvas.setPointerCapture(event.pointerId); forwardPointer(event); });
-  canvas.addEventListener("pointermove", forwardPointer);
-  canvas.addEventListener("pointerup", forwardPointer);
-  canvas.addEventListener("pointercancel", forwardPointer);
+  canvas.addEventListener("pointerdown", event => {
+    canvas.focus();
+    canvas.setPointerCapture(event.pointerId);
+    forwardPointer(event);
+  });
+  ["pointermove", "pointerup", "pointercancel"].forEach(type =>
+    canvas.addEventListener(type, forwardPointer));
   canvas.addEventListener("contextmenu", event => event.preventDefault());
-  fileInput.addEventListener("change", () => {
+  canvas.addEventListener("keydown", event => forwardKey(event, 0));
+  canvas.addEventListener("keyup", event => forwardKey(event, 1));
+
+  const fileInput = document.querySelector("#place-file");
+  fileInput?.addEventListener("change", () => {
     const file = fileInput.files?.[0];
-    if (file) loadPlace(file).catch(error => setStatus("Place load failed: " + error.message));
+    if (file) loadPlace(file).catch(error => setUnavailable("Place load failed: " + error.message));
   });
 
-  window.AyaWeb = {
-    onRuntimeReady(module) {
-      runtime = module;
-      overlay.hidden = true;
-      resize();
-      resizeObserver = new ResizeObserver(resize);
-      resizeObserver.observe(canvas);
-      setStatus("Aya WebAssembly runtime loaded.");
-    },
-    onRuntimeError(error) { setStatus("Aya runtime error: " + (error?.message || error)); }
-  };
-
-  // The actual engine build is intentionally not fabricated here.
-  const script = document.createElement("script");
-  script.src = "./aya.js";
-  script.async = true;
-  script.onerror = () => setStatus("No aya.js/aya.wasm build found. The browser engine port is still in progress.");
-  script.onload = () => {
-    if (window.Module?.calledRun) window.AyaWeb.onRuntimeReady(window.Module);
-    else if (window.Module) {
-      const previous = window.Module.onRuntimeInitialized;
-      window.Module.onRuntimeInitialized = () => {
-        previous?.();
-        window.AyaWeb.onRuntimeReady(window.Module);
-      };
-    }
-  };
-  window.Module = {
+  const module = {
     canvas,
     print: text => console.log("[Aya]", text),
     printErr: text => console.error("[Aya]", text),
-    onAbort: window.AyaWeb.onRuntimeError
+    onAbort: error => setUnavailable("Aya runtime aborted: " + error),
+    onRuntimeInitialized() {
+      runtime = module;
+      setState("Runtime loaded");
+      if (note) note.textContent =
+        "Aya WebAssembly loaded. Gameplay still requires the browser engine exports and network services.";
+      if (overlay) overlay.classList.add("hidden");
+      resize();
+      if ("ResizeObserver" in window) {
+        resizeObserver = new ResizeObserver(resize);
+        resizeObserver.observe(canvas);
+      } else {
+        window.addEventListener("resize", resize);
+      }
+      if (typeof module.ccall === "function") {
+        try { module.ccall("aya_create", null, ["string"], ["#aya-canvas"]); }
+        catch (error) { setUnavailable("Runtime loaded, but Aya engine initialization failed: " + error.message); }
+      }
+    }
   };
+  window.Module = module;
+  window.AyaWeb = { loadPlace };
+
+  const script = document.createElement("script");
+  script.src = "./aya.js";
+  script.async = true;
+  script.onerror = () => setUnavailable(
+    "No aya.js/aya.wasm build is present. The Aya engine still needs its Emscripten port and a verified browser build.");
   document.body.appendChild(script);
+
+  window.addEventListener("beforeunload", () => {
+    try { runtime?.ccall?.("aya_destroy"); } catch (_) {}
+    resizeObserver?.disconnect();
+  });
 })();
