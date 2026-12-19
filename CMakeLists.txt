@@ -45,7 +45,11 @@ if(NOT DEFINED AYA_BUILD_TIMESTAMP)
   set(AYA_BUILD_TIMESTAMP "${_AYA_BUILD_TIMESTAMP}" CACHE STRING "Aya build timestamp")
 endif()
 
-if("${CMAKE_SYSTEM_PROCESSOR}" MATCHES "^(arm64|ARM64|aarch64|AARCH64)$")
+if(EMSCRIPTEN OR "${CMAKE_SYSTEM_PROCESSOR}" MATCHES "^(wasm32|wasm64)$")
+  set(AYA_ARCH_WASM 1)
+  add_compile_definitions(AYA_ARCH_WASM=1)
+  set(AYA_PLATFORM_NAME "(wasm)")
+elseif("${CMAKE_SYSTEM_PROCESSOR}" MATCHES "^(arm64|ARM64|aarch64|AARCH64)$")
   set(AYA_ARCH_ARM64 1)
   add_compile_definitions(AYA_ARCH_ARM64=1 _ARM64_=1)
   set(AYA_PLATFORM_NAME "(arm64)")
@@ -57,7 +61,11 @@ else()
   message(FATAL_ERROR "Aya: Unsupported architecture ${CMAKE_SYSTEM_PROCESSOR}")
 endif()
 
-if("${CMAKE_SYSTEM_NAME}" STREQUAL "Windows")
+if(EMSCRIPTEN OR "${CMAKE_SYSTEM_NAME}" STREQUAL "Emscripten")
+  set(AYA_OS_WEB 1)
+  add_compile_definitions(AYA_OS_WEB)
+  set(AYA_PLATFORM_NAME "WebAssembly ${AYA_PLATFORM_NAME}")
+elseif("${CMAKE_SYSTEM_NAME}" STREQUAL "Windows")
   set(AYA_OS_WINDOWS 1)
   add_compile_definitions(AYA_OS_WINDOWS)
   set(AYA_PLATFORM_NAME "Windows ${AYA_PLATFORM_NAME}")
@@ -78,7 +86,7 @@ else()
 endif()
 
 # Android has no desktop audio capture, Discord RPC, or CEF backend.
-if(AYA_OS_ANDROID)
+if(AYA_OS_ANDROID OR AYA_OS_WEB)
   set(ENABLE_VOICE_CHAT OFF)
   set(ENABLE_DISCORD_INTEGRATION OFF)
   set(ENABLE_CHROMIUM_FRAMES OFF CACHE BOOL "Enable ChromiumFrames with CEF integration" FORCE)
@@ -114,11 +122,11 @@ if(ENABLE_CHROMIUM_FRAMES)
   set(CEF_CMAKE_RESOURCES_OUTPUT_DIR "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/cef/resources")
 endif()
 
-if(NOT AYA_ARCH_ARM64)
+if(NOT AYA_ARCH_ARM64 AND NOT AYA_ARCH_WASM)
   add_compile_options(-mssse3)
 endif()
 
-if(ADDRESS_SANITIZER AND NOT AYA_ARCH_ARM64)
+if(ADDRESS_SANITIZER AND NOT AYA_ARCH_ARM64 AND NOT AYA_ARCH_WASM)
   add_compile_options(-fsanitize=address)
   add_link_options(-fsanitize=address)
 endif()
@@ -195,7 +203,7 @@ find_package(OpenSSL REQUIRED)
 find_package(pugixml CONFIG REQUIRED)
 find_package(PNG REQUIRED)
 find_package(SDL3 CONFIG REQUIRED)
-if(NOT AYA_OS_ANDROID)
+if(NOT AYA_OS_ANDROID AND NOT AYA_OS_WEB)
   find_package(Vulkan REQUIRED)
 endif()
 find_package(ZLIB REQUIRED)
@@ -279,6 +287,7 @@ if(ENABLE_CHROMIUM_FRAMES)
 endif()
 
 # FMOD
+if(NOT AYA_OS_WEB)
 include_directories(${THIRD_PARTY_DIR}/fmod/include)
 
 option(USE_CEF_FIND_PACKAGE OFF)
@@ -314,15 +323,17 @@ elseif(AYA_OS_ANDROID)
   set_target_properties(fmod PROPERTIES IMPORTED_LOCATION "${FMOD_ANDROID_LIBRARY}")
 endif()
 
+endif() # NOT AYA_OS_WEB
+
 # Qt
 # Arch: pacman -S qt6-base qt6-webengine
 # Ubuntu: apt install qt6-base-dev qt6-webengine-dev qt6-webengine-dev-tools libqt6webenginecore6-bin
-if(NOT AYA_OS_ANDROID)
+if(NOT AYA_OS_ANDROID AND NOT AYA_OS_WEB)
   find_package(Qt6 COMPONENTS Core Widgets Concurrent WebEngineWidgets Gui GuiPrivate Designer Xml REQUIRED)
 endif()
 
 # QtitanRibbon
-if(NOT AYA_OS_ANDROID)
+if(NOT AYA_OS_ANDROID AND NOT AYA_OS_WEB)
   add_subdirectory(${THIRD_PARTY_DIR}/QtitanRibbon) 
 endif()
 
@@ -340,7 +351,7 @@ add_subdirectory(${ENGINE_DIR}/core)
 add_subdirectory(${ENGINE_DIR}/network)
 add_subdirectory(${ENGINE_DIR}/gfx)
 
-if(NOT AYA_OS_ANDROID)
+if(NOT AYA_OS_ANDROID AND NOT AYA_OS_WEB)
   if(AYA_OS_WINDOWS)
     include(${CLIENT_DIR}/windeployqt.cmake)
   endif()
@@ -388,7 +399,7 @@ set(CLIENT_THIRD_PARTY_LIBRARIES
   PNG::PNG
   pugixml::pugixml
   SDL3::SDL3
-  $<$<NOT:$<BOOL:${AYA_OS_ANDROID}>>:Vulkan::Vulkan>
+  $<$<AND:$<NOT:$<BOOL:${AYA_OS_ANDROID}>>,$<NOT:$<BOOL:${AYA_OS_WEB}>>>:Vulkan::Vulkan>
   ZLIB::ZLIB
   $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static>
 )
