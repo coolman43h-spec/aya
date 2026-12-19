@@ -246,7 +246,7 @@ find_package(Boost CONFIG REQUIRED COMPONENTS
 )
 
 # Discord Rich Presence
-if(ENABLE_DISCORD_INTEGRATION AND NOT AYA_OS_ANDROID)
+if(ENABLE_DISCORD_INTEGRATION AND NOT AYA_OS_ANDROID AND NOT AYA_OS_WEB)
   find_path(DISCORD_RPC_INCLUDE_DIRS "discord_rpc.h")
   find_library(DISCORD_RPC_LIBRARY discord-rpc REQUIRED)
   add_compile_definitions(ENABLE_DISCORD_INTEGRATION)
@@ -254,7 +254,7 @@ if(ENABLE_DISCORD_INTEGRATION AND NOT AYA_OS_ANDROID)
 endif()
 
 # Voice Chat
-if(ENABLE_VOICE_CHAT AND NOT AYA_OS_ANDROID)
+if(ENABLE_VOICE_CHAT AND NOT AYA_OS_ANDROID AND NOT AYA_OS_WEB)
   find_package(portaudio CONFIG REQUIRED)
   find_path(OPUS_INCLUDE_DIR opus.h PATH_SUFFIXES opus)
   find_library(OPUS_LIBRARY opus)
@@ -391,7 +391,6 @@ set(CLIENT_THIRD_PARTY_LIBRARIES
   Boost::url
   CGAL::CGAL
   CURL::libcurl
-  fmod
   Freetype::Freetype
   imgui::imgui
   implot::implot
@@ -405,6 +404,10 @@ set(CLIENT_THIRD_PARTY_LIBRARIES
   ZLIB::ZLIB
   $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static>
 )
+
+if(NOT AYA_OS_WEB)
+  list(APPEND CLIENT_THIRD_PARTY_LIBRARIES fmod)
+endif()
 
 if(AYA_ENABLE_JXL)
   list(APPEND CLIENT_THIRD_PARTY_LIBRARIES
@@ -468,7 +471,7 @@ if(MSVC OR AYA_OS_WINDOWS)
   )
 endif()
 
-if(ENABLE_CHROMIUM_FRAMES AND NOT AYA_OS_MACOS AND NOT AYA_OS_ANDROID)
+if(ENABLE_CHROMIUM_FRAMES AND NOT AYA_OS_MACOS AND NOT AYA_OS_ANDROID AND NOT AYA_OS_WEB)
   add_dependencies(Player CefSubprocess)
   add_dependencies(Studio CefSubprocess)
 endif()
