@@ -362,8 +362,10 @@ if(NOT AYA_OS_ANDROID AND NOT AYA_OS_WEB)
   add_subdirectory(${CLIENT_DIR}/player)
   add_subdirectory(${CLIENT_DIR}/server)
   add_subdirectory(${CLIENT_DIR}/studio)
-else()
+elseif(AYA_OS_ANDROID)
   add_subdirectory(${CLIENT_DIR}/mobile)
+elseif(AYA_OS_WEB)
+  message(STATUS "Aya WebAssembly: native desktop/mobile frontends are excluded; browser runtime target is not yet wired.")
 endif()
 
 if(ENABLE_CHROMIUM_FRAMES)
@@ -471,11 +473,11 @@ if(ENABLE_CHROMIUM_FRAMES AND NOT AYA_OS_MACOS AND NOT AYA_OS_ANDROID)
   add_dependencies(Studio CefSubprocess)
 endif()
 
-if(NOT AYA_TEST_BUILD AND NOT AYA_OS_ANDROID)
+if(NOT AYA_TEST_BUILD AND NOT AYA_OS_ANDROID AND NOT AYA_OS_WEB)
   add_dependencies(Player CompileShaders CompileCoreScripts)
 endif()
 
-if(NOT AYA_OS_ANDROID)
+if(NOT AYA_OS_ANDROID AND NOT AYA_OS_WEB)
 set(QT_LIBRARIES
   Qt6::Core 
   Qt6::Widgets
