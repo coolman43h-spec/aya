@@ -7,7 +7,10 @@
     "assimp",
     "bgfx",
     "boost-accumulators",
-    "boost-beast",
+    {
+      "name": "boost-beast",
+      "platform": "!emscripten"
+    },
     "boost-bimap",
     "boost-circular-buffer",
     "boost-container",
