@@ -1,6 +1,10 @@
 #pragma once
 
-#ifdef RBX_PLATFORM_IOS
+#if defined(AYA_OS_WEB)
+#include <GLES3/gl3.h>
+#include <GLES2/gl2ext.h>
+#define GLES
+#elif defined(RBX_PLATFORM_IOS)
 #include <OpenGLES/ES2/gl.h>
 #include <OpenGLES/ES2/glext.h>
 #ifdef __OBJC__
