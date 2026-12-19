@@ -54,6 +54,9 @@
 #elif defined(__FreeBSD__) || defined(__OpenBSD__)
 #define G3D_FREEBSD
 #define G3D_LINUX
+#elif defined(__EMSCRIPTEN__)
+#define G3D_EMSCRIPTEN
+#define G3D_LINUX
 #elif defined(__ANDROID__)
 #define G3D_ANDROID
 #elif defined(__linux__)
