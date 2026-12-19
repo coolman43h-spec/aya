@@ -65,7 +65,7 @@ UnsecuredStudioGame::UnsecuredStudioGame(Verb* lockVerb, const char* baseUrl, bo
 void Game::globalInit(bool isStudio)
 {
     Aya::Http::CookieSharingPolicy cookieSharingPolicy;
-#if defined(AYA_PLATFORM_IOS) || defined(__ANDROID__) || defined(__linux) || defined(__APPLE__)
+#if defined(AYA_PLATFORM_IOS) || defined(__ANDROID__) || defined(__EMSCRIPTEN__) || defined(__linux) || defined(__APPLE__)
     cookieSharingPolicy = Aya::Http::CookieSharingSingleProcessMultipleThreads;
 #elif defined(AYA_PLATFORM_DURANGO)
     cookieSharingPolicy = Aya::Http::CookieSharingSingleProcessMultipleThreads;
@@ -90,6 +90,9 @@ void Game::globalInit(bool isStudio)
     Http::init(Http::XboxHttp, cookieSharingPolicy);
 #elif defined(_WIN32)
     Http::init(Http::WinInet, cookieSharingPolicy);
+#elif defined(__EMSCRIPTEN__)
+    // Browser builds use the shared libcurl implementation; WinHTTP is not available.
+    Http::init(Http::Uninitialized, cookieSharingPolicy);
 #else
     Http::init(Http::WinHttp, cookieSharingPolicy);
 #endif
