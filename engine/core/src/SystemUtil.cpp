@@ -39,7 +39,9 @@ std::string mDeviceName;
 
 std::string getCPUMake()
 {
-#ifdef __arm_
+#ifdef __EMSCRIPTEN__
+    return "WebAssembly";
+#elif defined(__arm_)
     return "ARM";
 #elif __aarch64__
     return "AArch64";
@@ -109,7 +111,9 @@ uint64_t getVideoMemory()
 
 std::string osPlatform()
 {
-#ifdef __ANDROID_API__
+#ifdef __EMSCRIPTEN__
+    return "WebAssembly";
+#elif defined(__ANDROID_API__)
     return "Android";
 #elif _WIN32
     return "Win32";
@@ -155,7 +159,9 @@ std::string deviceName()
 
 std::string getGPUMake()
 {
-#ifdef __ANDROID_API__
+#ifdef __EMSCRIPTEN__
+    return "WebGL";
+#elif defined(__ANDROID_API__)
     return "Android";
 #elif _WIN32
 
