@@ -195,6 +195,8 @@ elseif(AYA_OS_MACOS)
   list(APPEND SOURCES src/API/GL/ContextGLMac.mm)
 elseif(AYA_OS_ANDROID)
   list(APPEND SOURCES src/API/GL/ContextGLAndroid.cpp)
+elseif(AYA_OS_WEB)
+  list(APPEND SOURCES src/API/GL/ContextGLWeb.cpp)
 endif()
 
 target_sources(Graphics PRIVATE ${SOURCES})
