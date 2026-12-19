@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17121f"><title>Aya Web</title><link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header><div class="brand"><span class="mark">A</span><div><strong>Aya</strong><small>Browser client preview</small></div></div><span class="status">Web interface</span></header>
+<main>
+<aside><button class="nav active">Play</button><button class="nav" data-panel="files">Local places</button><button class="nav" data-panel="about">About</button></aside>
+<section class="content">
+<div class="intro"><p class="eyebrow">AYA · WEB</p><h1>Play your way.</h1><p>A browser-first home for Aya. Choose a local place file or prepare a server connection.</p></div>
+<div class="cards">
+<article class="card"><div class="card-icon">↗</div><h2>Open a place file</h2><p>Select an <code>.rbxl</code> or <code>.rbxlx</code> file from this device.</p><label class="primary" for="placeFile">Choose place file</label><input id="placeFile" type="file" accept=".rbxl,.rbxlx,application/octet-stream,application/xml"><p id="fileStatus" class="muted" aria-live="polite">No file selected.</p></article>
+<article class="card"><div class="card-icon">⌁</div><h2>Join a server</h2><p>Enter a server address to prepare a connection.</p><form id="connectForm"><label>Server address<input id="host" placeholder="127.0.0.1" required></label><label>Port<input id="port" type="number" placeholder="53640" min="1" max="65535" required></label><button class="primary" type="submit">Prepare connection</button></form><p id="connectStatus" class="muted" aria-live="polite"></p></article>
+</div>
+<div class="notice"><strong>Browser runtime not yet connected</strong><p>This page is a working web interface, not a playable game engine yet. The current Aya renderer and networking runtime are native C++; selecting a file or entering a server here does not launch gameplay.</p></div>
+</section>
+</main>
+<footer>Aya Web · Experimental browser interface</footer><script src="./app.js"></script>
+</body></html>
