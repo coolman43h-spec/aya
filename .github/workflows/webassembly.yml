@@ -8,6 +8,8 @@ on:
     paths:
       - 'CMakeLists.txt'
       - 'vcpkg.json'
+      - 'vcpkg-configuration.json'
+      - 'vcpkg-overlays/**'
       - 'engine/**'
       - 'client/web/**'
       - '.github/workflows/webassembly.yml'
