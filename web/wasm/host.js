@@ -13,6 +13,11 @@
     if (note) note.textContent = message;
   };
 
+  function frame(time) {
+    if (runtime?.ccall) runtime.ccall("aya_frame", null, ["number"], [time / 1000]);
+    if (runtime) requestAnimationFrame(frame);
+  }
+
   function resize() {
     const rect = canvas.getBoundingClientRect();
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -87,7 +92,9 @@
       if (note) note.textContent =
         "Aya WebAssembly loaded. Gameplay still requires the browser engine exports and network services.";
       if (overlay) overlay.classList.add("hidden");
+      if (fileInput) fileInput.disabled = false;
       resize();
+      requestAnimationFrame(frame);
       if ("ResizeObserver" in window) {
         resizeObserver = new ResizeObserver(resize);
         resizeObserver.observe(canvas);
