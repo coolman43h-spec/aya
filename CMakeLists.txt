@@ -365,7 +365,7 @@ if(NOT AYA_OS_ANDROID AND NOT AYA_OS_WEB)
 elseif(AYA_OS_ANDROID)
   add_subdirectory(${CLIENT_DIR}/mobile)
 elseif(AYA_OS_WEB)
-  message(STATUS "Aya WebAssembly: native desktop/mobile frontends are excluded; browser runtime target is not yet wired.")
+  add_subdirectory(${CLIENT_DIR}/web)
 endif()
 
 if(ENABLE_CHROMIUM_FRAMES)
