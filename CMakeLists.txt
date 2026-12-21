@@ -480,6 +480,10 @@ if(NOT AYA_TEST_BUILD AND NOT AYA_OS_ANDROID AND NOT AYA_OS_WEB)
   add_dependencies(Player CompileShaders CompileCoreScripts)
 endif()
 
+if(AYA_OS_WEB)
+  target_link_libraries(AyaWeb PRIVATE ${CLIENT_THIRD_PARTY_LIBRARIES})
+endif()
+
 if(NOT AYA_OS_ANDROID AND NOT AYA_OS_WEB)
 set(QT_LIBRARIES
   Qt6::Core 
