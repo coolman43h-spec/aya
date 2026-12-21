@@ -153,6 +153,17 @@ EMSCRIPTEN_KEEPALIVE void aya_pointer(int type, float x, float y, int) {
     lastPointerY = y;
 }
 
+EMSCRIPTEN_KEEPALIVE void aya_frame(double timeSeconds) {
+    if (!view || !game || !game->getDataModel()) return;
+    boost::shared_ptr<Aya::DataModel> model = game->getDataModel();
+    double delta = lastFrameSeconds > 0.0 ? std::min(0.1, timeSeconds - lastFrameSeconds) : 1.0 / 60.0;
+    if (delta < 0.0) delta = 1.0 / 60.0;
+    lastFrameSeconds = timeSeconds;
+    Aya::DataModel::scoped_write_request writeRequest(model.get());
+    model->renderStep(static_cast<float>(delta));
+    view->render(nullptr, 0.0);
+}
+
 EMSCRIPTEN_KEEPALIVE void aya_destroy() {
     destroyGame();
     pointerDown = false;
@@ -162,15 +173,4 @@ EMSCRIPTEN_KEEPALIVE void aya_destroy() {
 int main() {
     return 0;
 }
-}
-
-void aya_web_frame(double timeSeconds) {
-    if (!view || !game || !game->getDataModel()) return;
-    boost::shared_ptr<Aya::DataModel> model = game->getDataModel();
-    double delta = lastFrameSeconds > 0.0 ? std::min(0.1, timeSeconds - lastFrameSeconds) : 1.0 / 60.0;
-    if (delta < 0.0) delta = 1.0 / 60.0;
-    lastFrameSeconds = timeSeconds;
-    Aya::DataModel::scoped_write_request writeRequest(model.get());
-    model->renderStep(static_cast<float>(delta));
-    view->render(nullptr, 0.0);
 }
