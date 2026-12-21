@@ -90,6 +90,9 @@ void Game::globalInit(bool isStudio)
     Http::init(Http::XboxHttp, cookieSharingPolicy);
 #elif defined(_WIN32)
     Http::init(Http::WinInet, cookieSharingPolicy);
+#elif defined(__ANDROID__)
+    // Android has no WinHTTP; use Aya's shared libcurl-backed implementation.
+    Http::init(Http::Uninitialized, cookieSharingPolicy);
 #else
     Http::init(Http::WinHttp, cookieSharingPolicy);
 #endif
