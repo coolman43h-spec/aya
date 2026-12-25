@@ -77,6 +77,7 @@ EMSCRIPTEN_KEEPALIVE int aya_create(const char* selector) {
         context.display = nullptr;
         context.width = 800;
         context.height = 600;
+        emscripten_get_canvas_element_size("#aya-canvas", &context.width, &context.height);
         pluginsInitialized = true;
         Aya::ViewBase::InitPluginModules();
         view.reset(Aya::ViewBase::CreateView(Aya::CRenderSettings::OpenGL, &context,
