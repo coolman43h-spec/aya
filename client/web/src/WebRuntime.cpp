@@ -1,4 +1,5 @@
 #include "Base/ViewBase.hpp"
+#include "Render/VisualEngine.hpp"
 #include "DataModel/DataModel.hpp"
 #include "DataModel/Game.hpp"
 #include "DataModel/RenderSettingsItem.hpp"
