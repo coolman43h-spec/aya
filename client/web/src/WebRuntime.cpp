@@ -5,6 +5,7 @@
 #include "DataModel/RenderSettingsItem.hpp"
 #include "DataModel/Workspace.hpp"
 #include "DataModel/Camera.hpp"
+#include "DataModel/UserInputService.hpp"
 #include "Xml/SerializerV2.hpp"
 
 #include <emscripten/emscripten.h>
@@ -130,6 +131,35 @@ EMSCRIPTEN_KEEPALIVE int aya_load_place(const unsigned char* bytes, unsigned int
         return 0;
     } catch (...) {
         return -3;
+    }
+}
+
+EMSCRIPTEN_KEEPALIVE void aya_key(int type, int browserKeyCode) {
+    if (!game || !game->getDataModel()) return;
+    int key = browserKeyCode;
+    if (key >= 65 && key <= 90) key += 32; // browser uppercase key codes to Aya's SDL lowercase codes
+    switch (browserKeyCode) {
+        case 37: key = AYA_SDLK_LEFT; break;
+        case 38: key = AYA_SDLK_UP; break;
+        case 39: key = AYA_SDLK_RIGHT; break;
+        case 40: key = AYA_SDLK_DOWN; break;
+        case 8: key = AYA_SDLK_BACKSPACE; break;
+        case 9: key = AYA_SDLK_TAB; break;
+        case 13: key = AYA_SDLK_RETURN; break;
+        case 27: key = AYA_SDLK_ESCAPE; break;
+        case 32: key = AYA_SDLK_SPACE; break;
+        case 46: key = AYA_SDLK_DELETE; break;
+        case 33: key = AYA_SDLK_PAGEUP; break;
+        case 34: key = AYA_SDLK_PAGEDOWN; break;
+        case 35: key = AYA_SDLK_END; break;
+        case 36: key = AYA_SDLK_HOME; break;
+        default: break;
+    }
+    Aya::DataModel::LegacyLock lock(game->getDataModel(), Aya::DataModelJob::Write);
+    Aya::UserInputService* input = game->getDataModel()->findFirstChildOfType<Aya::UserInputService>();
+    if (input && key > AYA_SDLK_UNKNOWN) {
+        input->setKeyState(static_cast<Aya::KeyCode>(key), static_cast<Aya::ModCode>(0),
+            key >= AYA_SDLK_a && key <= AYA_SDLK_z ? static_cast<char>(key) : 0, type == 0);
     }
 }
 
