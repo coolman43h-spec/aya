@@ -173,6 +173,9 @@ Java_com_aya_mobile_AyaActivity_nativeOpenPlace(JNIEnv* env, jclass, jstring jav
             game->shutdown();
             game.reset();
         }
+        // A newly loaded place starts a fresh frame-time epoch. Do not
+        // carry the previous session's timestamp into the new DataModel.
+        lastFrameTimeNanos = 0;
         game.reset(new Aya::SecurePlayerGame(nullptr, "https://www.roblox.com", false, false,
             Aya::GameBasicSettings::VERSION_2016));
 
@@ -237,6 +240,7 @@ Java_com_aya_mobile_AyaActivity_nativeShutdownGame(JNIEnv*, jclass)
         game->shutdown();
         game.reset();
     }
+    lastFrameTimeNanos = 0;
     maybeExitGameRuntime();
 }
 
