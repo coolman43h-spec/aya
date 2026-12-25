@@ -102,8 +102,14 @@
         window.addEventListener("resize", resize);
       }
       if (typeof module.ccall === "function") {
-        try { module.ccall("aya_create", null, ["string"], ["#aya-canvas"]); }
-        catch (error) { setUnavailable("Runtime loaded, but Aya engine initialization failed: " + error.message); }
+        try {
+          const result = module.ccall("aya_create", "number", ["string"], ["#aya-canvas"]);
+          if (result !== 0) throw new Error("Aya could not initialize its WebGL renderer (code " + result + ").");
+          resize();
+          setState("Aya engine initialized");
+        } catch (error) {
+          setUnavailable("Runtime loaded, but Aya engine initialization failed: " + error.message);
+        }
       }
     }
   };
