@@ -11,11 +11,10 @@ vcpkg_from_github(
 # Poly2Tri uses std::ostream in its public shapes header without including it.
 # Apply this directly after extraction so the fix is independent of patch offsets.
 file(READ "${SOURCE_PATH}/poly2tri/common/shapes.h" SHAPES_HEADER)
-string(REPLACE
-    "#include \"dll_symbol.h\""
-    "#include \"dll_symbol.h\"\n#include <ostream>"
-    SHAPES_HEADER "${SHAPES_HEADER}")
-file(WRITE "${SOURCE_PATH}/poly2tri/common/shapes.h" "${SHAPES_HEADER}")
+if(NOT SHAPES_HEADER MATCHES "#include[ \\t]*<ostream>")
+    string(PREPEND SHAPES_HEADER "#include <ostream>\n")
+    file(WRITE "${SOURCE_PATH}/poly2tri/common/shapes.h" "${SHAPES_HEADER}")
+endif
 
 vcpkg_cmake_configure(SOURCE_PATH "${SOURCE_PATH}")
 vcpkg_cmake_install()
