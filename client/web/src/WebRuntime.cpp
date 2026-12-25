@@ -157,7 +157,7 @@ EMSCRIPTEN_KEEPALIVE void aya_key(int type, int browserKeyCode) {
         default: break;
     }
     Aya::DataModel::LegacyLock lock(game->getDataModel(), Aya::DataModelJob::Write);
-    Aya::UserInputService* input = game->getDataModel()->findFirstChildOfType<Aya::UserInputService>();
+    Aya::UserInputService* input = game->getDataModel()->find<Aya::UserInputService>();
     if (input && key > AYA_SDLK_UNKNOWN) {
         input->setKeyState(static_cast<Aya::KeyCode>(key), static_cast<Aya::ModCode>(0),
             key >= AYA_SDLK_a && key <= AYA_SDLK_z ? static_cast<char>(key) : 0, type == 0);
