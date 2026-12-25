@@ -126,6 +126,8 @@ EMSCRIPTEN_KEEPALIVE int aya_load_place(const unsigned char* bytes, unsigned int
             Aya::DataModel::LegacyLock lock(model, Aya::DataModelJob::Write);
             if (Aya::AyaService* service = Aya::ServiceProvider::create<Aya::AyaService>(model.get()))
                 service->shouldShowCorescripts = true;
+            if (Aya::UserInputService* input = model->find<Aya::UserInputService>())
+                input->setTouchEnabled(true);
             std::string contents(reinterpret_cast<const char*>(bytes), length);
             std::istringstream stream(contents, std::ios::in | std::ios::binary);
             SerializerV2 serializer;
