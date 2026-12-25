@@ -6,6 +6,7 @@
 #include "DataModel/Workspace.hpp"
 #include "DataModel/Camera.hpp"
 #include "DataModel/UserInputService.hpp"
+#include "Utility/AyaService.hpp"
 #include "Xml/SerializerV2.hpp"
 
 #include <emscripten/emscripten.h>
@@ -123,6 +124,8 @@ EMSCRIPTEN_KEEPALIVE int aya_load_place(const unsigned char* bytes, unsigned int
         if (!model) return -2;
         {
             Aya::DataModel::LegacyLock lock(model, Aya::DataModelJob::Write);
+            if (Aya::AyaService* service = Aya::ServiceProvider::create<Aya::AyaService>(model.get()))
+                service->shouldShowCorescripts = true;
             std::string contents(reinterpret_cast<const char*>(bytes), length);
             std::istringstream stream(contents, std::ios::in | std::ios::binary);
             SerializerV2 serializer;
