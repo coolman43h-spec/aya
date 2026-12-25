@@ -90,7 +90,7 @@
       runtime = module;
       setState("Runtime loaded");
       if (note) note.textContent =
-        "Aya WebAssembly loaded. Gameplay still requires the browser engine exports and network services.";
+        "Aya WebAssembly loaded. Local place rendering is available when the engine build is present; online sessions still need a browser-compatible network transport.";
       if (overlay) overlay.classList.add("hidden");
       if (fileInput) fileInput.disabled = false;
       resize();
