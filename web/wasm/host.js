@@ -34,10 +34,15 @@
   function forwardPointer(event) {
     if (!runtime?.ccall) return;
     const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
     const types = { pointerdown: 0, pointerup: 1, pointermove: 2, pointercancel: 3 };
+    // Aya receives framebuffer coordinates, not CSS pixels. Scale pointer input
+    // to the same backing-store dimensions used by aya_resize/WebGL.
+    const x = (event.clientX - rect.left) * (canvas.width / rect.width);
+    const y = (event.clientY - rect.top) * (canvas.height / rect.height);
     runtime.ccall("aya_pointer", null,
       ["number", "number", "number", "number"],
-      [types[event.type], event.clientX - rect.left, event.clientY - rect.top, event.buttons]);
+      [types[event.type], x, y, event.buttons]);
   }
 
   function forwardKey(event, type) {
