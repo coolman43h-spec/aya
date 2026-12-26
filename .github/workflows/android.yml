@@ -11,6 +11,7 @@ on:
       - '.github/workflows/**'
       - 'client/mobile/**'
       - 'engine/**'
+      - 'third-party/RakNet/**'
 
 jobs:
   build-arm64:
