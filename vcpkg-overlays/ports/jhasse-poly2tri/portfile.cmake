@@ -14,7 +14,7 @@ file(READ "${SOURCE_PATH}/poly2tri/common/shapes.h" SHAPES_HEADER)
 if(NOT SHAPES_HEADER MATCHES "#include[ \\t]*<ostream>")
     string(PREPEND SHAPES_HEADER "#include <ostream>\n")
     file(WRITE "${SOURCE_PATH}/poly2tri/common/shapes.h" "${SHAPES_HEADER}")
-endif
+endif()
 
 vcpkg_cmake_configure(SOURCE_PATH "${SOURCE_PATH}")
 vcpkg_cmake_install()
