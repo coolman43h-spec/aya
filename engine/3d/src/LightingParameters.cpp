@@ -10,13 +10,6 @@
 #include "Matrix3.hpp"
 #include "spline.hpp"
 #include "GLight.hpp"
-#include <sys/timeb.h>
-#include <sys/types.h>
-
-#ifndef _MSC_VER
-#define _timeb timeb
-#define _ftime ftime
-#endif
 #ifdef _MSC_VER
 #pragma warning(push)
 #pragma warning(disable : 4305)
