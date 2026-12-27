@@ -1,0 +1,15 @@
+diff --git a/cmake/bimg/CMakeLists.txt b/cmake/bimg/CMakeLists.txt
+index 200b29b..1111111 100644
+--- a/cmake/bimg/CMakeLists.txt
++++ b/cmake/bimg/CMakeLists.txt
+@@ -15,7 +15,9 @@ include(3rdparty/astc_encoder.cmake)
+ include(3rdparty/edtaa3.cmake)
+ include(3rdparty/etc1.cmake)
+ include(3rdparty/etc2.cmake)
+-include(3rdparty/nvtt.cmake)
++if(NOT EMSCRIPTEN)
++  include(3rdparty/nvtt.cmake)
++endif()
+ include(3rdparty/pvrtc.cmake)
+ include(3rdparty/tinyexr.cmake)
+ include(3rdparty/iqa.cmake)
