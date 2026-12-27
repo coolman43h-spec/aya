@@ -79,6 +79,8 @@ endif()
 
 # Android has no desktop audio capture, Discord RPC, or CEF backend.
 if(AYA_OS_ANDROID)
+  # libc++ removes std::auto_ptr in C++17 unless its compatibility switch is enabled.
+  add_compile_definitions(_LIBCPP_ENABLE_CXX17_REMOVED_AUTO_PTR)
   set(ENABLE_VOICE_CHAT OFF)
   set(ENABLE_DISCORD_INTEGRATION OFF)
   set(ENABLE_CHROMIUM_FRAMES OFF CACHE BOOL "Enable ChromiumFrames with CEF integration" FORCE)
